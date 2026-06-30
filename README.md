@@ -1,5 +1,8 @@
 # KV Cache Playbook
 
+[![CI](https://github.com/Joshwani/kv-cache-playbook/actions/workflows/ci.yml/badge.svg)](https://github.com/Joshwani/kv-cache-playbook/actions/workflows/ci.yml)
+[![Pages](https://github.com/Joshwani/kv-cache-playbook/actions/workflows/pages.yml/badge.svg)](https://github.com/Joshwani/kv-cache-playbook/actions/workflows/pages.yml)
+
 [![Try it in your browser - no install](https://img.shields.io/badge/Try%20it%20in%20your%20browser-no%20install-58a6ff?style=for-the-badge&logo=python&logoColor=white)](https://Joshwani.github.io/kv-cache-playbook/)
 
 A practical Python project for explaining, estimating, and simulating transformer **key/value (KV) cache** behavior in LLM inference systems.
@@ -128,17 +131,6 @@ web/                # in-browser playground (GitHub Pages + Pyodide)
 ## Why this is useful in real teams
 
 KV cache bugs and capacity mistakes often appear as production symptoms: unexpected out-of-memory errors, low concurrency, poor throughput under long prompts, mysterious fragmentation, or confusing tradeoffs between static and dynamic caches. A compact project like this gives engineers a shared vocabulary and reproducible experiments before they dive into framework-specific internals.
-
-## Portfolio positioning
-
-This project is designed to showcase skills relevant to senior/principal ML systems roles:
-
-- clear explanation of transformer inference mechanics
-- memory math and capacity planning
-- allocator and scheduling tradeoff analysis
-- reproducible CLI tooling
-- docs suitable for onboarding and design review
-- tests around numerical correctness and allocator behavior
 
 It does **not** claim to be a production inference server, a replacement for vLLM/Triton/Hugging Face Transformers, or a GPU kernel implementation.
 

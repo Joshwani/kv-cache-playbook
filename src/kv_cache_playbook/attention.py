@@ -97,7 +97,8 @@ def make_toy_inputs(
 def stable_softmax(logits: FloatArray, axis: int = -1) -> FloatArray:
     shifted = logits - np.max(logits, axis=axis, keepdims=True)
     exp = np.exp(shifted)
-    return cast(FloatArray, exp / np.sum(exp, axis=axis, keepdims=True))
+    result: FloatArray = exp / np.sum(exp, axis=axis, keepdims=True)
+    return result
 
 
 def project(x: FloatArray, weight: FloatArray) -> FloatArray:
