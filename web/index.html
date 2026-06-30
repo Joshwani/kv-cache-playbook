@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KV Cache Playbook - Browser Playground</title>
+    <meta
+      name="description"
+      content="Interactive, zero-install playground for transformer KV-cache memory math and the cached-vs-full attention demo. Runs real Python in your browser via Pyodide."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <h1>KV Cache Playbook</h1>
+        <p class="tagline">
+          A hands-on playground for transformer key/value cache behavior. Everything below runs the
+          project's real Python in your browser - no install, no server.
+        </p>
+        <p class="links">
+          <a href="https://github.com/Joshwani/kv-cache-playbook" rel="noopener">Source on GitHub</a>
+          <span class="dot">&middot;</span>
+          <a href="https://github.com/Joshwani/kv-cache-playbook/tree/main/docs" rel="noopener">Docs</a>
+        </p>
+      </div>
+    </header>
+
+    <div id="boot" class="boot" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span id="boot-message">Loading the Python runtime (Pyodide + NumPy)&hellip;</span>
+    </div>
+
+    <noscript>
+      <div class="wrap">
+        <p class="error">
+          This playground needs JavaScript to run Python in your browser. You can still use the
+          command-line tool from the repository.
+        </p>
+      </div>
+    </noscript>
+
+    <main class="wrap app-hidden" id="app">
+      <section class="card" id="estimator-card" aria-labelledby="estimator-title">
+        <h2 id="estimator-title">KV memory estimator</h2>
+        <p class="card-intro">
+          KV-cache bytes scale as
+          <code>layers &times; 2 &times; kv_heads &times; head_dim &times; bytes/element</code>. Move
+          the controls and watch capacity change. Grouped-query attention (fewer
+          <code>kv_heads</code>) is the lever that shrinks the cache.
+        </p>
+
+        <div class="controls">
+          <label class="control">
+            <span class="control-label">Model shape</span>
+            <select id="model-select"></select>
+          </label>
+
+          <label class="control">
+            <span class="control-label">Cache dtype</span>
+            <select id="dtype-select">
+              <option value="fp16" selected>fp16 (2 bytes)</option>
+              <option value="bf16">bf16 (2 bytes)</option>
+              <option value="fp32">fp32 (4 bytes)</option>
+              <option value="fp8">fp8 (1 byte)</option>
+              <option value="int8">int8 (1 byte)</option>
+              <option value="int4">int4 (0.5 byte)</option>
+            </select>
+          </label>
+        </div>
+
+        <fieldset id="custom-shape" class="custom-shape" hidden>
+          <legend>Custom shape</legend>
+          <div class="controls">
+            <label class="control">
+              <span class="control-label">Layers</span>
+              <input type="number" id="c-layers" min="1" max="200" value="32" />
+            </label>
+            <label class="control">
+              <span class="control-label">Hidden size</span>
+              <input type="number" id="c-hidden" min="8" max="32768" step="8" value="4096" />
+            </label>
+            <label class="control">
+              <span class="control-label">Attention heads</span>
+              <input type="number" id="c-attn-heads" min="1" max="256" value="32" />
+            </label>
+            <label class="control">
+              <span class="control-label">KV heads</span>
+              <input type="number" id="c-kv-heads" min="1" max="256" value="8" />
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="controls">
+          <label class="control range">
+            <span class="control-label">
+              Sequence length: <output id="seq-out">8192</output> tokens
+            </span>
+            <input type="range" id="seq-range" min="256" max="131072" step="256" value="8192" />
+          </label>
+
+          <label class="control range">
+            <span class="control-label">
+              Concurrency: <output id="conc-out">32</output> requests
+            </span>
+            <input type="range" id="conc-range" min="1" max="256" step="1" value="32" />
+          </label>
+
+          <label class="control range">
+            <span class="control-label">
+              KV memory budget: <output id="mem-out">24</output> GiB
+            </span>
+            <input type="range" id="mem-range" min="1" max="320" step="1" value="24" />
+          </label>
+        </div>
+
+        <div class="results" id="estimator-results">
+          <div class="stat">
+            <span class="stat-label">KV per token</span>
+            <span class="stat-value" id="r-per-token">&mdash;</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Total KV (seq &times; concurrency)</span>
+            <span class="stat-value" id="r-total">&mdash;</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Token slots in budget</span>
+            <span class="stat-value" id="r-slots">&mdash;</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Full-length sequences in budget</span>
+            <span class="stat-value" id="r-seqs">&mdash;</span>
+          </div>
+        </div>
+
+        <div class="chart" id="gqa-chart">
+          <h3 class="chart-title">KV per token: same shape, MHA vs this model</h3>
+          <div class="bar-row">
+            <span class="bar-name">MHA (kv_heads = attn_heads)</span>
+            <div class="bar-track"><div class="bar-fill" id="bar-mha"></div></div>
+            <span class="bar-value" id="bar-mha-val">&mdash;</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-name" id="bar-this-name">This model</span>
+            <div class="bar-track"><div class="bar-fill alt" id="bar-this"></div></div>
+            <span class="bar-value" id="bar-this-val">&mdash;</span>
+          </div>
+          <p class="chart-note" id="gqa-note"></p>
+        </div>
+      </section>
+
+      <section class="card" id="teach-card" aria-labelledby="teach-title">
+        <h2 id="teach-title">Teach demo: cached vs full recompute</h2>
+        <p class="card-intro">
+          This runs a tiny NumPy attention model two ways and compares them. The cached path appends
+          one K/V row per token; the full path recomputes K/V for the whole prefix every step. The
+          outputs match - only the work differs.
+        </p>
+
+        <div class="controls">
+          <label class="control range">
+            <span class="control-label">Tokens: <output id="t-tokens-out">12</output></span>
+            <input type="range" id="t-tokens" min="1" max="64" step="1" value="12" />
+          </label>
+          <label class="control range">
+            <span class="control-label">Heads: <output id="t-heads-out">2</output></span>
+            <input type="range" id="t-heads" min="1" max="8" step="1" value="2" />
+          </label>
+          <label class="control range">
+            <span class="control-label">Head dim: <output id="t-dim-out">8</output></span>
+            <input type="range" id="t-dim" min="2" max="64" step="2" value="8" />
+          </label>
+          <label class="control">
+            <span class="control-label">Seed</span>
+            <input type="number" id="t-seed" min="0" max="9999" value="0" />
+          </label>
+        </div>
+
+        <button class="run-button" id="run-teach" type="button">Run the demo</button>
+
+        <div class="callout" id="teach-callout" hidden></div>
+
+        <div class="chart" id="teach-chart" hidden>
+          <h3 class="chart-title">K/V projection rows processed</h3>
+          <div class="bar-row">
+            <span class="bar-name">Full recompute</span>
+            <div class="bar-track"><div class="bar-fill" id="bar-full"></div></div>
+            <span class="bar-value" id="bar-full-val">&mdash;</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-name">Cached decode</span>
+            <div class="bar-track"><div class="bar-fill alt" id="bar-cached"></div></div>
+            <span class="bar-value" id="bar-cached-val">&mdash;</span>
+          </div>
+        </div>
+
+        <div class="table-wrap" id="teach-table" hidden></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          Runs the real <code>kv_cache_playbook</code> package via
+          <a href="https://pyodide.org" rel="noopener">Pyodide</a>. The same logic powers the
+          <code>kvplay</code> command-line tool.
+        </p>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

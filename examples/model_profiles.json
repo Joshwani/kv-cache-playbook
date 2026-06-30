@@ -1,0 +1,26 @@
+{
+  "mha-7b-like": {
+    "layers": 32,
+    "hidden_size": 4096,
+    "attention_heads": 32,
+    "kv_heads": 32,
+    "default_context": 4096,
+    "note": "Classic multi-head attention KV profile."
+  },
+  "gqa-8b-like": {
+    "layers": 32,
+    "hidden_size": 4096,
+    "attention_heads": 32,
+    "kv_heads": 8,
+    "default_context": 8192,
+    "note": "Grouped-query attention profile with fewer KV heads."
+  },
+  "gqa-70b-like": {
+    "layers": 80,
+    "hidden_size": 8192,
+    "attention_heads": 64,
+    "kv_heads": 8,
+    "default_context": 8192,
+    "note": "Large grouped-query profile."
+  }
+}

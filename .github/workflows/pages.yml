@@ -1,0 +1,53 @@
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build wheel
+        run: |
+          python -m pip install -U pip build
+          python -m build --wheel --outdir dist
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site
+          cp web/index.html web/app.js web/styles.css _site/
+          if [ -f web/demo.svg ]; then cp web/demo.svg _site/; fi
+          wheel_file="$(cd dist && ls kv_cache_playbook-*-py3-none-any.whl | head -n1)"
+          cp "dist/${wheel_file}" "_site/${wheel_file}"
+          printf '%s' "${wheel_file}" > _site/wheel.txt
+          echo "Published wheel: ${wheel_file}"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
