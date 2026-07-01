@@ -10,3 +10,6 @@ build/
 artifacts/
 reports/
 .DS_Store
+
+# manim render output
+media/

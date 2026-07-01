@@ -32,6 +32,7 @@ dev = [
 ]
 torch = ["torch>=2.2"]
 viz = ["matplotlib>=3.8"]
+anim = ["manim>=0.18"]
 
 [project.scripts]
 kvplay = "kv_cache_playbook.cli:main"

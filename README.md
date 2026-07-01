@@ -9,12 +9,19 @@ A practical Python project for explaining, estimating, and simulating transforme
 
 This repo is intentionally narrower than a full inference server. It solves a real engineering need: helping teams reason about why KV caching speeds up autoregressive decoding, why it consumes so much memory, and why paged/block allocation became an important design pattern in high-throughput LLM serving.
 
+## The core idea in one animation
+
+![KV cache: reuse vs. recompute](web/kv-cache-flow.gif)
+
+A token flows through the block (embed -> Q/K/V -> attention -> next token). With a **cached** decode, only the new token's K/V is projected and the past is read from the cache; with **full recompute**, every prior K/V is rebuilt each step. Both produce identical outputs - full recompute just does `1 + 2 + ... + t` projection work instead of `t`. You can step through this yourself, interactively, in the playground below.
+
 ## Run in your browser (no install)
 
 The fastest way to build intuition: open the **[live playground](https://Joshwani.github.io/kv-cache-playbook/)**. It runs this project's *actual* Python in your browser via [Pyodide](https://pyodide.org) - no install, no server, nothing to set up.
 
 [![Animated preview of the KV Cache Playbook browser playground](web/demo.svg)](https://Joshwani.github.io/kv-cache-playbook/)
 
+- **Decode flow animation** - step token by token through the model and watch the KV cache grow, toggling cached vs full recompute to see reused vs wasted work light up.
 - **KV memory estimator** - move sliders for context length, concurrency, dtype, and memory budget, and watch capacity change in real time. See how grouped-query attention shrinks the cache.
 - **Teach demo** - run the cached-vs-full attention comparison and watch the projection-work savings (while the outputs stay identical).
 
@@ -123,10 +130,31 @@ tests/
 
 web/                # in-browser playground (GitHub Pages + Pyodide)
   index.html
-  app.js
+  app.js            # estimator + teach demo (Pyodide)
+  anim.js           # interactive decode-flow animation
   styles.css
   demo.svg
+  kv-cache-flow.gif # rendered manim explainer (README hero)
+
+scripts/
+  manim_kv_cache.py # manim scene that renders kv-cache-flow.gif
 ```
+
+## Regenerating the animation
+
+The README hero is rendered from [scripts/manim_kv_cache.py](scripts/manim_kv_cache.py) with [manim](https://www.manim.community/). It needs `ffmpeg` (and cairo/pango); no LaTeX is required because the scene uses Pango text.
+
+```bash
+python -m pip install -e ".[anim]"
+manim -qm scripts/manim_kv_cache.py KVCacheFlow          # renders an MP4
+ffmpeg -i media/videos/manim_kv_cache/720p30/KVCacheFlow.mp4 \
+  -vf "fps=12,scale=900:-1:flags=lanczos,palettegen=stats_mode=diff" /tmp/pal.png
+ffmpeg -i media/videos/manim_kv_cache/720p30/KVCacheFlow.mp4 -i /tmp/pal.png \
+  -lavfi "fps=12,scale=900:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=3" \
+  web/kv-cache-flow.gif
+```
+
+The two-pass ffmpeg palette step keeps the committed GIF small (manim's native GIF export is hundreds of MB).
 
 ## Why this is useful in real teams
 

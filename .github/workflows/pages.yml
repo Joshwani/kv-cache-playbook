@@ -31,8 +31,9 @@ jobs:
       - name: Assemble site
         run: |
           mkdir -p _site
-          cp web/index.html web/app.js web/styles.css _site/
+          cp web/index.html web/app.js web/anim.js web/styles.css _site/
           if [ -f web/demo.svg ]; then cp web/demo.svg _site/; fi
+          if [ -f web/kv-cache-flow.gif ]; then cp web/kv-cache-flow.gif _site/; fi
           wheel_file="$(cd dist && ls kv_cache_playbook-*-py3-none-any.whl | head -n1)"
           cp "dist/${wheel_file}" "_site/${wheel_file}"
           printf '%s' "${wheel_file}" > _site/wheel.txt

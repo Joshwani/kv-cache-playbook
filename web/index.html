@@ -26,6 +26,68 @@
       </div>
     </header>
 
+    <div class="wrap intro-wrap">
+      <section class="card" id="flow-card" aria-labelledby="flow-title">
+        <h2 id="flow-title">How a token flows through the model - and when the cache kicks in</h2>
+        <p class="card-intro">
+          Watch one decode step travel through a transformer block. In <strong>cached</strong> mode
+          only the new token's K/V is computed and the past is read from the cache; in
+          <strong>full recompute</strong> mode every prior K/V is rebuilt from scratch. The attention
+          reads are identical either way - only the projection work differs.
+        </p>
+
+        <div class="flow-controls">
+          <div class="mode-toggle" role="group" aria-label="Decode mode">
+            <button id="mode-cached" class="mode-btn active" type="button">Cached decode</button>
+            <button id="mode-full" class="mode-btn" type="button">Full recompute</button>
+          </div>
+          <div class="flow-buttons">
+            <button id="flow-play" class="flow-btn" type="button">Play</button>
+            <button id="flow-step" class="flow-btn" type="button">Step</button>
+            <button id="flow-reset" class="flow-btn ghost" type="button">Reset</button>
+          </div>
+          <label class="control range flow-tokens">
+            <span class="control-label">Sequence length: <output id="flow-tok-out">8</output></span>
+            <input type="range" id="flow-tokens" min="4" max="12" step="1" value="8" />
+          </label>
+        </div>
+
+        <div class="flow-stage">
+          <svg
+            id="flow-svg"
+            viewBox="0 0 760 340"
+            role="img"
+            aria-label="Diagram of a transformer decode step and the growing KV cache."
+          ></svg>
+        </div>
+
+        <div class="flow-legend" aria-hidden="true">
+          <span class="chip"><span class="swatch new"></span> newly computed K/V</span>
+          <span class="chip"><span class="swatch reused"></span> read from cache</span>
+          <span class="chip"><span class="swatch recomputed"></span> recomputed (wasted)</span>
+        </div>
+
+        <div class="results flow-stats">
+          <div class="stat">
+            <span class="stat-label">Decode step</span>
+            <span class="stat-value" id="flow-step-out">&mdash;</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">K/V projections this step</span>
+            <span class="stat-value" id="flow-rows">&mdash;</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Cumulative K/V projections</span>
+            <span class="stat-value" id="flow-cum">&mdash;</span>
+          </div>
+        </div>
+
+        <p class="flow-explain" id="flow-explain">
+          Press <strong>Play</strong> or <strong>Step</strong> to decode token by token.
+        </p>
+      </section>
+    </div>
+
     <div id="boot" class="boot" role="status" aria-live="polite">
       <span class="spinner" aria-hidden="true"></span>
       <span id="boot-message">Loading the Python runtime (Pyodide + NumPy)&hellip;</span>
@@ -208,6 +270,7 @@
       </div>
     </footer>
 
+    <script src="./anim.js"></script>
     <script src="https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js"></script>
     <script src="./app.js"></script>
   </body>
